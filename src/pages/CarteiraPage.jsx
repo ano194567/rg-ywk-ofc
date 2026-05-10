@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useRef } from 'react'
 import Header from '../components/Header'
 import Tabs from '../components/Tabs'
 import DocumentFront from '../components/DocumentFront'
@@ -22,6 +22,47 @@ export default function CarteiraPage() {
         title: 'RG Digital',
         text: 'Minha Carteira de Identidade Digital',
       })
+    }
+  }
+
+  const touchStartRef = useRef({ x: null, y: null })
+  const touchEndRef = useRef({ x: null, y: null })
+
+  const onTouchStart = (e) => {
+    touchEndRef.current = { x: null, y: null }
+    touchStartRef.current = { 
+      x: e.targetTouches[0].clientX, 
+      y: e.targetTouches[0].clientY 
+    }
+  }
+
+  const onTouchMove = (e) => {
+    touchEndRef.current = { 
+      x: e.targetTouches[0].clientX, 
+      y: e.targetTouches[0].clientY 
+    }
+  }
+
+  const onTouchEnd = () => {
+    if (!touchStartRef.current.x || !touchEndRef.current.x) return
+    
+    const distanceX = touchStartRef.current.x - touchEndRef.current.x
+    const distanceY = touchStartRef.current.y - touchEndRef.current.y
+    
+    // Check if horizontal swipe is more dominant than vertical
+    if (Math.abs(distanceX) > Math.abs(distanceY)) {
+      const isLeftSwipe = distanceX > 50
+      const isRightSwipe = distanceX < -50
+
+      if (isLeftSwipe || isRightSwipe) {
+        const currentIndex = DOCUMENT_TABS.findIndex(t => t.id === activeTab)
+        if (isLeftSwipe && currentIndex < DOCUMENT_TABS.length - 1) {
+          setActiveTab(DOCUMENT_TABS[currentIndex + 1].id)
+        }
+        if (isRightSwipe && currentIndex > 0) {
+          setActiveTab(DOCUMENT_TABS[currentIndex - 1].id)
+        }
+      }
     }
   }
 
@@ -53,7 +94,12 @@ export default function CarteiraPage() {
         onTabChange={setActiveTab}
       />
 
-      <div className="main-content">
+      <div 
+        className="main-content"
+        onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
+        onTouchEnd={onTouchEnd}
+      >
         {renderContent()}
 
         <p className="update-info">
